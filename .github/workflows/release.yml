@@ -1,0 +1,123 @@
+name: Build and release
+
+# Runs for a release tag, or by hand from the Actions tab.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  DEPS: /opt/torito-deps
+
+jobs:
+  build:
+    name: Linux x86_64
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out ToritoUI
+        uses: actions/checkout@v6
+        with:
+          path: ui
+
+      - name: Find the latest Torito release
+        id: torito
+        run: |
+          tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/ToritoAgency/Torito.git 'v*' | head -n 1 | sed 's|.*refs/tags/||')
+          [ -n "$tag" ] || { echo "Torito has no release tag yet"; exit 1; }
+          echo "Building against Torito $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Check out Torito
+        uses: actions/checkout@v6
+        with:
+          repository: ToritoAgency/Torito
+          ref: ${{ steps.torito.outputs.tag }}
+          path: torito
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config nlohmann-json3-dev liblua5.4-dev libssl-dev libgtest-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cache Capstone and Unicorn
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: /opt/torito-deps
+          key: torito-ui-deps-ubuntu-24.04-capstone-5.0.7-unicorn-2.1.4
+
+      - name: Build Capstone and Unicorn
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p "$DEPS" && sudo chown "$USER" "$DEPS"
+          mkdir -p "$DEPS/source"
+          curl -fsSL https://github.com/capstone-engine/capstone/archive/refs/tags/5.0.7.tar.gz -o "$DEPS/source/capstone-5.0.7.tar.gz"
+          curl -fsSL https://github.com/unicorn-engine/unicorn/archive/refs/tags/2.1.4.tar.gz -o "$DEPS/source/unicorn-2.1.4.tar.gz"
+          for archive in "$DEPS"/source/*.tar.gz; do tar -xzf "$archive" -C /tmp; done
+          cmake -S /tmp/capstone-5.0.7 -B /tmp/capstone-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON \
+            -DCAPSTONE_BUILD_SHARED=ON -DCAPSTONE_BUILD_TESTS=OFF -DCAPSTONE_BUILD_CSTOOL=OFF \
+            -DCAPSTONE_ARCHITECTURE_DEFAULT=OFF -DCAPSTONE_X86_SUPPORT=ON
+          cmake --build /tmp/capstone-build && cmake --install /tmp/capstone-build
+          cmake -S /tmp/unicorn-2.1.4 -B /tmp/unicorn-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DUNICORN_ARCH=x86 -DUNICORN_BUILD_TESTS=OFF
+          cmake --build /tmp/unicorn-build && cmake --install /tmp/unicorn-build
+
+      - name: Check and build the web page
+        working-directory: ui/web
+        run: |
+          npm ci
+          npm run check
+          npx prettier --check 'src/**/*.{ts,svelte,css}'
+          npm run build
+
+      - name: Build the server
+        env:
+          PKG_CONFIG_PATH: ${{ env.DEPS }}/lib/pkgconfig
+        run: |
+          cmake -S ui -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DTORITO_SOURCE_DIR="$GITHUB_WORKSPACE/torito" -DCMAKE_PREFIX_PATH="$DEPS" \
+            -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_RPATH='$ORIGIN;$ORIGIN/../lib'
+          cmake --build build --parallel
+
+      # The call and patching tests need Windows DLLs, which cannot be published.
+      - name: Test
+        env:
+          LD_LIBRARY_PATH: ${{ env.DEPS }}/lib
+        run: ctest --test-dir build --output-on-failure -E calls_http
+
+      - name: Package
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -q "project(ToritoUI VERSION $version " ui/CMakeLists.txt || { echo "tag does not match the version in CMakeLists.txt"; exit 1; }
+          name=torito-ui-$version-linux-x86_64
+          cmake --install build --prefix "$PWD/$name"
+          cp -a "$DEPS"/lib/libcapstone.so* "$DEPS"/lib/libunicorn.so* "$name/lib/"
+          rm -rf "$name/include" "$name/lib/cmake" "$name/lib/pkgconfig"
+          mkdir out
+          tar -czf "out/$name.tar.gz" "$name"
+          # GPL: the source that matches the binary goes out with it.
+          git -C torito archive --prefix=torito/ -o "$PWD/out/torito-source.tar.gz" HEAD
+          cp "$DEPS"/source/*.tar.gz out/
+          echo "Built against Torito ${{ steps.torito.outputs.tag }} ($(git -C torito rev-parse HEAD)). Run bin/torito-ui. Needs OpenSSL 3 (Ubuntu 24.04 or similar)." > notes.md
+          (cd out && sha256sum * > SHA256SUMS)
+
+      - name: Draft the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release made by hand keeps its title and notes; otherwise a draft is created.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --draft --title "ToritoUI ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          fi

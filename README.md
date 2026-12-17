@@ -34,6 +34,12 @@ ToritoUI needs a Torito version with `Engine::SetPauseOnCrash` that keeps regist
 
 Run checks with `ctest --test-dir build --output-on-failure`, `npm run check` and `npm run build` in `web/`.
 
+## Releases
+
+`.github/workflows/release.yml` runs only for a release, or by hand from the Actions tab. Pushing a tag `vX.Y.Z` that matches the version in `CMakeLists.txt` builds it and creates a draft release with a Linux x86_64 package and the matching source of Torito, Capstone and Unicorn. Nothing is public until you publish the draft. Unpack the package anywhere and run `bin/torito-ui`; it needs OpenSSL 3.
+
+The workflow builds against Torito's highest version tag, so release Torito first. It skips the call and patching tests, which need Windows DLLs, so run those locally before tagging.
+
 ## Versions
 
 The footer shows the ToritoUI version, set in `CMakeLists.txt`, and the version of the Torito library it was built against.
