@@ -102,11 +102,23 @@ jobs:
           cmake --install build --prefix "$PWD/$name"
           cp -a "$DEPS"/lib/libcapstone.so* "$DEPS"/lib/libunicorn.so* "$name/lib/"
           rm -rf "$name/include" "$name/lib/cmake" "$name/lib/pkgconfig"
-          mkdir out
+          # GPL: Unicorn's source travels inside the package; Torito's is public under its tag.
+          mkdir -p "$name/share/licenses/capstone" "$name/share/licenses/unicorn"
+          tar -xzf "$DEPS"/source/capstone-5.0.7.tar.gz -C "$name/share/licenses/capstone" --strip-components=1 capstone-5.0.7/LICENSE.TXT capstone-5.0.7/LICENSE_LLVM.TXT
+          tar -xzf "$DEPS"/source/unicorn-2.1.4.tar.gz -C "$name/share/licenses/unicorn" --strip-components=1 unicorn-2.1.4/COPYING
+          echo "Source of the Torito library in this package: https://github.com/ToritoAgency/Torito/tree/${{ steps.torito.outputs.tag }}" > "$name/share/licenses/torito-source.txt"
+          mkdir -p "$name/share/source" out
+          cp "$DEPS"/source/unicorn-2.1.4.tar.gz "$name/share/source/"
           tar -czf "out/$name.tar.gz" "$name"
-          # GPL: the source that matches the binary goes out with it.
-          git -C torito archive --prefix=torito/ -o "$PWD/out/torito-source.tar.gz" HEAD
-          cp "$DEPS"/source/*.tar.gz out/
+          # The same Torito as a library package of its own, with what its licences ask for.
+          torito=${{ steps.torito.outputs.tag }}
+          torito=torito-${torito#v}
+          cmake --install build/torito --prefix "$PWD/$torito"
+          cp -a "$DEPS"/lib/libcapstone.so* "$DEPS"/lib/libunicorn.so* "$torito/lib/"
+          mkdir -p "$torito/share/licenses"
+          cp -r "$name/share/source" "$torito/share/"
+          cp -r "$name/share/licenses/capstone" "$name/share/licenses/unicorn" "$name/share/licenses/torito-source.txt" "$torito/share/licenses/"
+          tar -czf "out/$torito.tar.gz" "$torito"
           echo "Built against Torito ${{ steps.torito.outputs.tag }} ($(git -C torito rev-parse HEAD)). Run bin/torito-ui. Needs OpenSSL 3 (Ubuntu 24.04 or similar)." > notes.md
           (cd out && sha256sum * > SHA256SUMS)
 
