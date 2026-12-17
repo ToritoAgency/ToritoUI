@@ -28,13 +28,17 @@
     <button class="primary" disabled={!password || busy}>Sign in</button>
     {#if error}<p role="alert">{error}</p>{/if}
   </form>
+  <small>© 2026 Christian Leone</small>
 </main>
 
 <style>
   main {
     flex: 1;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
     padding: 24px;
   }
   form {
@@ -61,5 +65,9 @@
   p {
     margin: 0;
     color: var(--muted);
+  }
+  small {
+    font-size: 10px;
+    color: var(--faint);
   }
 </style>

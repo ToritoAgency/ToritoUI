@@ -83,6 +83,7 @@
 
   <footer>
     <span>ToritoUI{$versions.ui ? ` v${$versions.ui}` : ''}</span>
+    <span>© 2026 Christian Leone</span>
     <span>{$entries.length.toLocaleString()} events</span>
     {#if $problem || $error}<span class="problem" role="alert">{$problem || $error}</span>{/if}
     <button class="signout" on:click={signOut}>Sign out</button>
