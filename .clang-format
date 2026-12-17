@@ -1,0 +1,23 @@
+---
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: c++20
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 180
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+AccessModifierOffset: -4
+NamespaceIndentation: None
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlignTrailingComments: true
+IndentCaseLabels: true
+SortIncludes: Never
+RemoveBracesLLVM: true
+SeparateDefinitionBlocks: Always
+ReflowComments: false
+...

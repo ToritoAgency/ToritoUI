@@ -1,0 +1,211 @@
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/InstrumentSans-Regular.ttf');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/InstrumentSans-Bold.ttf');
+  font-weight: 600 700;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/JetBrainsMonoNL-Regular.ttf');
+}
+
+/* Monochrome tokens shared with the Torito site. Roles differ by brightness, not by hue. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0d12;
+  --panel: #10141b;
+  --raised: #161b24;
+  --input: #0c0f15;
+  --line: #252c39;
+  --line-soft: #1a1f2a;
+  --text: #e6e9f0;
+  --text-light: #b3bacb;
+  --muted: #9aa2b5;
+  --faint: #6c7487;
+  --accent: #f1f3f8;
+  --accent-text: #0e1117;
+  --hover: #ffffff0a;
+  --wash: #e8e8ee17;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --small: 11px;
+  --radius: 5px;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e9ecf1;
+  --panel: #ffffff;
+  --raised: #f4f6f9;
+  --input: #eef1f5;
+  --line: #d4d9e2;
+  --line-soft: #e4e8ee;
+  --text: #14171f;
+  --text-light: #3a4150;
+  --muted: #4d5566;
+  --faint: #737b8c;
+  --accent: #14171f;
+  --accent-text: #ffffff;
+  --hover: #14171f0a;
+  --wash: #14171f12;
+}
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: var(--text);
+}
+button {
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 5px 10px;
+  color: var(--text-light);
+  font-size: var(--small);
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+button.primary:not(:disabled),
+button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+input,
+textarea,
+select {
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 6px 8px;
+  width: 100%;
+  font-family: var(--mono);
+  font-size: var(--small);
+  outline: none;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--accent);
+}
+input::placeholder,
+textarea::placeholder {
+  font-family: var(--sans);
+  color: var(--faint);
+}
+input[type='checkbox'] {
+  width: auto;
+  accent-color: var(--accent);
+}
+textarea {
+  resize: vertical;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+h2 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--muted);
+}
+.panelhead {
+  height: 32px;
+  flex: none;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--raised);
+  border-bottom: 1px solid var(--line);
+}
+.tabs {
+  display: flex;
+  height: 32px;
+  flex: none;
+  background: var(--raised);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+  padding: 0 5px;
+  flex: 1 0 auto;
+  letter-spacing: 0.03em;
+}
+.tabs button.selected {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.foot {
+  color: var(--faint);
+  font: 10px var(--mono);
+  border-top: 1px solid var(--line-soft);
+  padding: 5px 10px;
+  margin: 0;
+}
+.resource {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  font: var(--small) var(--mono);
+  overflow-wrap: anywhere;
+}
+.resource span {
+  display: block;
+  color: var(--faint);
+}
+.split {
+  touch-action: none;
+}
+.split:hover {
+  background: var(--accent);
+}
+.split.vertical {
+  cursor: col-resize;
+}
+.split.horizontal {
+  cursor: row-resize;
+}
+#app {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
